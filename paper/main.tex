@@ -1,0 +1,227 @@
+\documentclass[12pt]{article}
+\usepackage[letterpaper,textwidth=5.72in,textheight=8.32in,centering]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,tikz}
+\definecolor{ink}{RGB}{22,69,105}
+\definecolor{rust}{RGB}{164,65,23}
+\usepackage[colorlinks,allcolors=ink]{hyperref}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{example}[theorem]{Example}
+\newcommand{\OPT}{\mathrm{OPT}}
+\newcommand{\LP}{\mathrm{LP}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\N}{\mathbb N}
+\setlength{\emergencystretch}{2em}
+\linespread{1.06}
+\raggedbottom
+\clubpenalty=6000
+\widowpenalty=6000
+\hypersetup{pdfauthor={Shuming Chang}}
+\author{Shuming Chang\\[-0.1em]
+  \small\href{mailto:changsm@buaa.edu.cn}{\texttt{changsm@buaa.edu.cn}}}
+\date{}
+\title{Optimal multiagent pathfinding on trees\\with few agents}
+\begin{document}
+\maketitle
+\begin{abstract}
+Two agents that exchange their order along a path in a tree must use a side branch. Where they do so can determine the makespan. We give a fixed-parameter algorithm for minimum makespan on arbitrary trees, parameterized by the number $k$ of labeled agents. Every feasible deadline admits a schedule in which a bounded number of local maneuvers suffice. Each maneuver can have an arbitrary set of eligible sites along a path. Two sites per maneuver suffice once the preceding choices are fixed. The algorithm recovers an optimal schedule in $f(k)n^{O(1)}$ time, with no restriction on the lengths of degree-two paths.
+\end{abstract}
+
+\section{Introduction}
+Consider two agents at opposite ends of a path. Attach a leaf at an interior vertex. One agent can step aside while the other passes through the attachment vertex. Moving the leaf changes how long the first agent to arrive must wait. With many branches, different pairs can use different meeting points, and their choices interact through the times at which they reach the ends of the path.
+
+Deligkas et al.~\cite{tree} obtained an additive approximation on trees and an exact fixed-parameter algorithm on trees without vertices of degree two. They conjectured that the exact result extends to all trees. We prove this conjecture.
+
+Let $T$ be an unweighted tree on $n$ vertices. A configuration assigns $k$ labels injectively to vertices. In a step each agent waits or moves to a neighbor. Agents may follow one another, but may never exchange adjacent vertices in a step. A schedule of length $H$ consists of $H+1$ configurations from a given start to a given goal. Agents remain present throughout \cite{stern}.
+
+\begin{theorem}\label{main}
+An algorithm finds a minimum-length schedule or decides infeasibility in $f(k)n^{O(1)}$ bit operations. For a binary deadline $H$, feasibility takes $f(k)(n+\log(H+2))^{O(1)}$ bit operations.
+\end{theorem}
+
+Feasibility and rearrangement have long been studied through pebble motion \cite{pebble,plan}. Optimal scheduling adds a timing constraint even on instances with simple reachability certificates \cite{yu,sury,geft}. Conflict-based search \cite{cbs} branches on individual conflicts. Our algorithm branches on spatial locations of whole groups of moves. The choice of parameter follows work on coordinated motion \cite{eiben,energy} and on treelike graphs \cite{fio}. The rearrangement region used below is a special case of the haven geometry in \cite{energy,tree}. We use it during intervals whose length we can reserve within the given deadline.
+
+\paragraph{Two different trees.}
+We show that some witness uses a subtree with boundedly many leaves. This gives a bound on changes of motion. For the search itself we compute a second subtree directly from the input. We project motion onto this fixed tree and isolate short intervals in which agents need its side branches. Long stretches of ordered travel then admit an exact interpolation formula. Throughout, a bounded quantity has a computable upper bound depending on $k$ alone.
+
+\section{A bound on the number of leaves used}
+Assume $k\ge2$ and distinct start and goal configurations. At a vertex of degree greater than $3k$, keep the components containing terminals (starts or goals) and one neighbor from each of $k$ other components. Delete the remaining vertices of the terminal-free components. Assign one retained neighbor to each label. Between leaving the vertex into a terminal-free component and returning, that label can wait at its own neighbor. Even simultaneous entry and return use different edges. The reverse implication follows by inclusion. Repetition reduces the degree to $3k$ and preserves every deadline.
+
+\subsection{Replacing a piece by a path}
+Take a path $1,\ldots,L$ with $L\ge k$ together with all its attached branches except for at most one external edge at each end. Call this a piece. Project the agents in the piece onto its path and sort their positions $z_1\le\cdots\le z_m$. Define
+\begin{equation}\label{spread}
+ u_i=\max_{j\le i}(z_j+i-j),\qquad w_i=\min\{L-m+i,u_i\}.
+\end{equation}
+Both arguments of the minimum increase by at least one. Thus $w$ gives distinct sites on the path. It fixes strictly ordered inputs and retains occupied extreme endpoints.
+
+\begin{lemma}\label{anon}
+The positions $w$ admit a schedule of indistinguishable agents with the same crossings of the two external edges, step by step.
+\end{lemma}
+\begin{proof}
+Remove departing agents from the earlier frame and arriving agents from the later one. The remaining sorted projections $x,y$ of length $s$ satisfy $|x_j-y_j|\le1$. Indeed, the partners of the first $j$ positions in the earlier frame have projections at most $x_j+1$, and the same argument applies backwards.
+
+In either frame reinsert the external crossings at the extreme ranks, breaking ties there. For surviving rank $j$ the first term $u$ is the maximum computed from the survivors, possibly raised to $j+1$ by an extra left endpoint. The unraised value is at least $j$. The two values therefore differ by at most one. The other term is $L-s+j-r$, where $r$ indicates an extra right endpoint. It has the same property. Matching survivors by rank after taking the minimum gives legal steps without swaps.
+\end{proof}
+
+\subsection{Recovering the labels}
+Process disjoint pieces at once. In each piece take maximal runs of steps for which either incident frame uses a side branch. At an internal boundary of a run all agents in the piece are on the path. Keep runs meeting an occupied side branch in the initial or final frame. There are at most $2k$ of these. For every other run choose between the original motion and Lemma~\ref{anon}. Choices agree on the unordered boundary configurations and on all external crossings.
+
+\begin{lemma}\label{filter}
+At most $2k+k(k!-1)$ runs need the original motion across the entire family of pieces.
+\end{lemma}
+\begin{proof}
+Number the occupied positions in each frame by piece and then by projection, breaking ties by vertex. Treat all remaining vertices as singletons. A step permutes these $k$ slots. Within each piece first bring departing slots to the designated ends, preserving survivor order. Transfer slots across pieces according to the prescribed crossings, then permute locally into the next frame's order. The middle permutation and all block sizes are independent of the choices. In a replaced run the two local permutations are identities.
+
+Each step belongs to at most $k$ runs, since an agent cannot visit side branches of two different pieces in one step. Greedily color the step intervals with $k$ colors so that runs of one color are disjoint. Fix the choices for all other colors. Along one color the chronological product consists of disjoint subwords with two possible permutations each, interleaved with fixed permutations. Absorb the intervening factors into the subwords. Write $C_i,B_i$ for the replacement and original permutations of subword $i$.
+
+Use coordinates $P_1=1$, $P_{i+1}=C_iP_i$. Replacement now acts as the identity and retention acts as $P_{i+1}^{-1}B_iP_i$. In a shortest subsequence producing the required product, no two prefix products coincide, including the empty prefix. Its length is at most $k!-1$. Processing each color once preserves the final permutation and proves the bound.
+\end{proof}
+
+\subsection{A simultaneous recursion}
+Start with the minimal subtree spanning the terminals. Mark its terminals and branching vertices. Between marks retain interiors shorter than $k$ in full, and split longer interiors into pieces of $k$ to $2k-1$ vertices each, including attached branches. Apply Lemma~\ref{filter}. Off the marked and short portions, branches survive at only a bounded number of pieces. At degree at most $3k$ this leaves boundedly many rooted regions to process.
+
+In the next round each such region has one entrance. If every root-to-leaf path has fewer than $k$ vertices, keep the whole region, of size at most $(3k+1)^{k+1}$. Otherwise choose a root-to-leaf path with at least $k$ vertices, split it as before and apply the lemma \emph{once over the round}. At most
+\[
+ 3k(2k-1)\bigl(2k+k(k!-1)\bigr)
+\]
+new regions survive. Each chosen path contributes at most one further leaf apart from the regions attached to it.
+
+To bound the depth, mark a child of largest leaf count at every vertex of the hanging trees before the recursion. Prefer the path of marked children whenever it has at least $k$ vertices. A transition to a new root through an unmarked edge halves the leaf count. Consecutive transitions using marked edges descend a marked path that was already shorter than $k$, since otherwise this path would have been chosen. Thus a tree with $\ell$ leaves requires at most $2(k+1)(1+\log_2(\ell+1))$ rounds.
+
+\begin{proposition}\label{support}
+Every feasible horizon has a witness on a subtree with at most $g(k)$ leaves.
+\end{proposition}
+\begin{proof}
+The preceding bounds give at most $C(1+\log_2(\ell+1))$ leaves after one pass, where for instance $C=[1000(k+1)(k!+1)]^{4k+10}$ covers the initial $O(k^2)$ marked portion, the per-round regions and the small trees. For $\ell>16C^2$ the count strictly decreases. Repeat on the resulting subtree and schedule, taking $g=16C^2$.
+\end{proof}
+
+\section{From a witness to local motion}
+On the subtree of Proposition~\ref{support}, make singleton cells of vertices of degree different from two. Make each remaining path a cell and orient it. A type gives each label's cell and the order within every path. There are at most $F=(8g+8k+1)^k k!$ types. For two configurations of the same type interpolate on every path by
+\[
+ p_i(t)=\min\{x_i+t,\max\{x_i-t,y_i\}\}.
+\]
+Consecutive coordinates remain strictly ordered. This takes $\max_i|x_i-y_i|$ steps, a lower bound by tree distance. Two separated occurrences of a type can therefore be joined within the type, padding by waits. A witness minimizing type changes has at most $F$ blocks separated by single steps. Omitting padding gives a schedule of length at most $Fn$. Keeping padding gives boundedly many intervals of straight travel and waiting at the original deadline.
+
+\subsection{The fixed subtree and a time scale}
+In the degree-reduced input take the span $K$ of all terminals and the ends of a diameter. Extend each leaf of $K$ to a leaf of the tree if necessary. The extensions lie in disjoint branches. Call terminals and vertices of $K$ of degree different from two hubs. Project onto $K$ by nearest point. Write $r=100(k+1)^3$. For diameter at most $4r$ the degree bound permits exhaustive configuration search. Otherwise from each $x\in K$ the first $r$ edges toward a farther diameter endpoint include $k$ consecutive nonhub vertices, since there are at most $6k+4$ hubs.
+
+A geodesic projects to a geodesic with possible constant portions at the ends. Cut at changes of projected speed and at passages through hubs, taking the common refinement over labels. On each interval every moving projection travels at unit speed on a single segment of $K$, so the agent itself is there. Mark the endpoints of the intervals and the closest approach of each moving projection to each fixed one on each interval. Distance to the latter has the form $c+|t-t_0|$ with the minimizer clipped to the interval. The number of marks is bounded, say by $S=10000(F+1)(k+1)^7$.
+
+For a prospective window length $M$ put
+\[
+ Z(M)=(k+1)(3k+2)^{r+2M+2k+10},\qquad Q(M)=100(Z(M)+1)^{k+1}.
+\]
+Starting with $a_0=1$, put $M_j=Sa_j+2r+4$ and $a_{j+1}=10(M_j+r+Q(M_j)+1)$. Among $S+1$ intervals $(a_j,a_{j+1}]$ one contains no gap between consecutive marks. Cluster marks at gaps at most $a_j$ and pad by $r+2$ steps on each side within $[0,H]$. Windows have length at most $M=M_j$. Between them lie gaps longer than $2Q(M)$ in which moving agents avoid every radius-$r$ ball around a fixed projection.
+
+\subsection{Joining the windows}
+Within a window, keep each trajectory that comes within $M$ of $K$. It stays within $2M$. Each remaining agent has a fixed projection $x$. If its fiber has height at least $2M+k$, put all such agents over $x$ at separate depths $2M+1,\dots,2M+k$ on a single descending path. In shorter fibers leave them in place.
+
+\begin{lemma}
+The modified window endpoints can be connected across each gap so that outside its first and last $Q(M)$ steps all agents lie on $K$.
+\end{lemma}
+\begin{proof}
+Leave moving projections alone. Group the fixed projections by connected components of the intersection graph of their radius-$r$ balls in $K$. Use the union of a group's balls together with its fibers down to depth $2M+k$. These disjoint workspaces have size at most $Z(M)$ and moving agents avoid them.
+
+In a connected tree one can move any set of indistinguishable agents to any equal-sized set by slides. Fix a leaf by bringing in the nearest agent or vacancy as needed, then remove that leaf. For a group containing a tall fiber, its attachment has two arms of length $k$, one descending and one toward a diameter endpoint, and a third edge in $K$ since the attachment cannot be a leaf. Gather the agents onto consecutive positions of the first arm. To interchange positions $p,p+1$ counted from the center, park the preceding $p-1$ agents on the second arm, farthest first. Put agent $p$ on the third edge and $p+1$ on the second arm. Return them in that order to slots $p+1,p$ and undo the parking. Adjacent transpositions realize any labeling. Reversing a gathering from the desired final positions proves connectivity.
+
+Without a tall fiber the original trajectories already connect the endpoints within the workspace. In either case slide the final configuration to some labeled configuration on $k$ consecutive sites of $K$ in the workspace. Both endpoints reach this same configuration in fewer than $(Z(M)+1)^k$ steps by deleting cycles in configuration space. Wait there between the two connections.
+\end{proof}
+
+\subsection{Fixed regions and movable maneuvers}
+Absorb the two end portions of each gap into their windows. Write $P=M+2Q(M)$. At the beginning of a window join agents within distance $D=10(P+k+1)$ and take connected groups. Distinct groups stay more than $D-2P$ apart in projection. Each group's motion lies within $E=20(k+2)(P+k+2)$ of one starting site. There are at most $B=(S+2)(k+1)$ group occurrences.
+
+Form islands from the union in $K$ of radius-$R$ balls about hubs, including attached fibers down to depth $E+P+2M+k$. Try $B+1$ values starting at $10E+10P+20k+5$ with increment $12E+12P+50k+3$. Each starting site chosen as a group center excludes at most one radius within $4E+4P+10k$ of its nearest-hub distance. For a surviving radius each group lies inside an island or well inside a remaining path, called a corridor. There are boundedly many corridors and island vertices.
+
+Record each simultaneous step involving movement in, into or out of islands. This costs boundedly many events since between windows a moving agent crosses each island at most once. In a corridor record each group leaving $K$ as a single maneuver, with anchor the leftmost initial site. Its agents form consecutive ranks by the grouping rule. Its initial and final positions lie on the path. Pure path motion preserves order and needs no record.
+
+\section{Interpolating between maneuvers}
+Orient a corridor with sites $1,\ldots,L$. Its agents occupy absolute ranks $A,\ldots,B'$ with $B'=A-1$ when empty. A left entry decrements $A$ and a left exit increments it. Right crossings change $B'$ analogously. Survivors keep their ranks except for label permutations within maneuvers. Each birth starts a new lifetime even if the same rank has been used before.
+
+For a maneuver at site $x$ and time $t$, sort the projected positions at every relative frame $h$. Use the $u_i$ of \eqref{spread} as shadow positions. These differ from the projections by at most $k$, agree exactly at the two boundary frames and have speed at most one by the order-statistic argument of Lemma~\ref{anon}. Record them as equalities of the form $X_j(t+h)=x+c$. To keep outsiders away, bound the immediately preceding rank above by the minimum projection minus $2k+2$, and the following rank below by the maximum plus $2k+2$. Port crossings fix the entering or exiting position to the appropriate endpoint.
+
+\begin{lemma}\label{inter}
+For lower anchors $X_i(\tau)\ge p$ and upper anchors $X_j(\sigma)\le q$, strictly ordered integer tracks of speed at most one exist on the line precisely when
+\begin{equation}\label{pair}
+ (p-i)-(q-j)\le|\sigma-\tau|\qquad(i\le j)
+\end{equation}
+for every such pair.
+\end{lemma}
+\begin{proof}
+Subtract the rank. The resulting functions are nondecreasing in rank and 1-Lipschitz in time. Conversely take $c$ below all reduced upper bounds and set
+\[
+ X_j(s)=j+\max\bigl(\{c\}\cup
+ \{p-i-|s-\tau|:(i,\tau,p)\text{ lower},\ i\le j\}\bigr).
+\]
+The defining terms give all lower bounds and \eqref{pair} gives all upper bounds. Taking a maximum preserves both required monotonicity and the speed bound.
+\end{proof}
+
+To apply necessity extend inactive ranks to $1+j-A$ on the left and $L+j-B'$ on the right. The endpoints move by at most one rank per step, and an entering or exiting agent touches the corresponding port. Thus virtual positions satisfy the same speed bound, even across an empty corridor. For sufficiency clamp active tracks to
+\[
+ [1+j-A(s),L-B'(s)+j].
+\]
+The interval is nonempty by the occupancy test. Its endpoints preserve order and move at speed at most one for continuing ranks. Clamping fixes port equalities and respects interior anchors since the latter are farther than $k$ from the ends.
+
+Replace each shadow segment by its recorded physical motion. An outside rank is separated by the guard bounds even if its own projection differs from its shadow by $k$. Thus distinct concurrent maneuvers cannot collide or exchange an edge. Along each lifetime link entry to the first maneuver, each end to the next beginning, and the last end to exit. Require elapsed time at least the absolute endpoint displacement on each link. These links order all rewiring of a given rank. Events acting on disjoint lifetimes may commute. Following the recorded permutations therefore recovers every label.
+
+\section{Choosing sites without a product search}
+Guess a total order of events, merging simultaneous island steps. In \eqref{pair} between distinct events replace the absolute time difference by the frame time in the later event minus the frame time in the earlier one. This strengthens the condition. Direct all lifetime links forward and enforce strict chronological order between successive island steps.
+
+\begin{lemma}
+Some order preserves the normalized witness.
+\end{lemma}
+\begin{proof}
+Order by start time. Disjoint events have the required sign. For overlapping maneuvers in one corridor, a comparable lower and upper anchor from different groups must have the lower anchor on the left. The left exterior guard gives only an upper bound and the right exterior guard only a lower bound. The blocks stay ordered while they overlap. The two sampled frames are at most $2P$ apart, and rank drift gives $j-i\le k+2P+2$. Their positions differ by more than $D-2P$ before adjustments of at most $2k+2$ per anchor. Hence the left side of \eqref{pair} is below $-P-1$, enough even for a reversed time difference. An overlapping port step obeys the same estimate by the island buffer and its extreme rank. Comparisons within an event use exact offsets.
+\end{proof}
+
+Set $U=t-x$, $V=t+x$, taking $x=0$ for fixed events and putting actual port coordinates into their offsets. For an earlier lower anchor $(i,h,a)$ and later upper anchor $(j,h',b)$ the oriented condition reads
+\[
+ V_{\rm later}\ge V_{\rm earlier}+a-i-b+j+h-h'.
+\]
+Reversing the roles of lower and upper gives a bound on $U$ from $U$. Lifetime links give both. Only fixed events need direct time constraints. In particular every maneuver receives two finite bounds through its entering lifetimes and reaches an exit by the deadline.
+
+\begin{proposition}\label{two}
+Given predecessor values, at most two choices per movable event suffice, for any finite set of eligible integer sites.
+\end{proposition}
+\begin{proof}
+Write the incoming bounds as $U\ge a,V\ge b$. At $x$ take the earliest time $\max(a+x,b-x)$. For $2x\le b-a$ the pair is $(b-2x,b)$, minimized coordinatewise at the largest eligible such $x$. For $2x\ge b-a$ it is $(a,a+2x)$, minimized at the smallest eligible such $x$. Replacing any feasible choice by the corresponding representative weakens every outgoing bound. Induction along the order proves the claim. A fixed event uses its earliest possible time, with prescribed times $0,H$ checked directly.
+\end{proof}
+
+\begin{figure}[ht]
+\centering\includegraphics[width=.93\linewidth]{figure.pdf}
+\caption{With $a=2,b=14$, site 6 is unavailable. Diamonds at 4 and 7 represent all six eligible sites. Neither pair of coordinates dominates the other.}
+\end{figure}
+
+\section{The algorithm and its bit complexity}
+\begin{proof}[Proof of Theorem~\ref{main}]
+Handle zero or one agent by distance and equal endpoints by waiting. Reduce degrees, retaining an array of original vertex identities. For small diameter use breadth-first search. Otherwise try the bounded list of time scales and island radii.
+
+At each interior site enumerate all legal local trajectories of at most $P$ steps in the radius-$E$ neighborhood with leftmost starting agent there. Retain trajectories starting and ending on the corridor and using a side branch. Index them by corridor, number of agents, relative sorted projections at all frames and final permutation. For each key store the eligible sites and one realization at each. The degree bound makes the work per site bounded. In particular keys omit absolute rank and absolute site.
+
+Enumerate words starting with all labels in islands. An island step specifies all incident moves simultaneously, checking adjacency, distinct destinations, absence of swaps and valid queue updates. A movable event specifies a key and consecutive ranks in a queue. Apply its permutation and record the lifetime links. Require empty final queues and the prescribed labeled goals. If $I$ counts island vertices, a sufficient word bound is
+\[
+ N=10(k+1)(B+1)(P+I+10)
+\]
+by counting window steps and straight crossings. Use Lemma~\ref{inter} and Proposition~\ref{two} to place the events. Interpolate, splice and map back to the original tree. Check each returned step on that tree. The normalization supplies an enumerated word for every feasible deadline, and the reconstruction gives a legal schedule for every accepted word.
+
+Cap $H$ at $Fn$ by the type argument. Degree reduction takes fewer than $n$ rounds. Rebuilding adjacency, branch membership and the direct original-index array by scans in each round takes at most $O((k+1)n^4)$ elementary comparisons overall. Materializing the arrays at each round charges each lookup once per use. For a fixed word, scanning site lists at every attempted prefix, including unsuccessful ones, costs at most $(2^{N+1}-1)O(n+1)$ site tests up to a parameter factor. Each propagated value is a sum along at most $N+2$ arcs with offsets bounded by $O(n+P+N+k)$, possibly including the deadline. Thus $O(\log(n+H+2))+O_k(1)$ bits suffice. Reconstruction takes at most $Fn+1$ frames. The number of words depends only on $k$. Binary search over $[0,Fn]$ now gives the minimum, since simultaneous waiting preserves feasibility.
+\end{proof}
+
+\begingroup\small
+\begin{thebibliography}{99}
+\bibitem{tree} A. Deligkas, E. Eiben, R. Ganian, I. Kanj and M. S. Ramanujan. \href{https://www.ifaamas.org/Proceedings/aamas2025/pdfs/p584.pdf}{Parameterized algorithms for multiagent pathfinding on trees}. AAMAS, 2025.
+\bibitem{stern} R. Stern et al. Multi-agent pathfinding: Definitions, variants, and benchmarks. SoCS, 2019.
+\bibitem{pebble} D. Kornhauser, G. L. Miller and P. G. Spirakis. Coordinating pebble motion on graphs, the diameter of permutation groups, and applications. FOCS, 1984.
+\bibitem{plan} A. Krontiris, R. Luna and K. E. Bekris. From feasibility tests to path planners for multi-agent pathfinding. SoCS, 2013.
+\bibitem{yu} J. Yu and S. M. LaValle. Structure and intractability of optimal multi-robot path planning on graphs. AAAI, 2013.
+\bibitem{sury} P. Surynek. An optimization variant of multi-robot path planning is intractable. AAAI, 2010.
+\bibitem{geft} T. Geft. \href{https://arxiv.org/abs/2606.06686}{Hardness of multi-agent path finding on trees: A unified approach}. ESA, 2026.
+\bibitem{cbs} G. Sharon, R. Stern, A. Felner and N. R. Sturtevant. Conflict-based search for optimal multi-agent pathfinding. Artificial Intelligence 219, 2015.
+\bibitem{eiben} E. Eiben, R. Ganian and I. Kanj. The parameterized complexity of coordinated motion planning. SoCG, 2023.
+\bibitem{energy} A. Deligkas, E. Eiben, R. Ganian, I. Kanj and M. S. Ramanujan. Parameterized algorithms for coordinated motion planning: Minimizing energy. ICALP, 2024.
+\bibitem{fio} F. Fioravantes, D. Knop, J. M. Křišťan, N. Melissinos and M. Opler. \href{https://arxiv.org/abs/2312.09646}{Exact algorithms and lowerbounds for multiagent path finding: Power of treelike topology}. AAAI, 2024.
+\end{thebibliography}
+\endgroup
+\end{document}
